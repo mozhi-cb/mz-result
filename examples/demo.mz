@@ -1,0 +1,26 @@
+import mz_result
+
+fn safe_div(a, b) {
+    if b == 0 {
+        return mz_result.err("division by zero")
+    }
+    return mz_result.ok(a / b)
+}
+
+let good = safe_div(10, 2)
+echo("is ok: " + string(mz_result.is_ok(good)))
+echo("value: " + string(mz_result.unwrap_or(good, -1)))
+
+let bad = safe_div(10, 0)
+echo("is err: " + string(mz_result.is_err(bad)))
+echo("error: " + bad.error)
+echo("fallback: " + string(mz_result.unwrap_or(bad, -1)))
+
+let doubled = mz_result.map_res(good, fn(x) { return x * 2 })
+echo("doubled: " + string(mz_result.expect_res(doubled)))
+
+let chained = mz_result.and_then_res(good, fn(x) { return safe_div(x, 1) })
+echo("chained: " + string(mz_result.unwrap_or(chained, -1)))
+
+let opt = mz_result.to_optional(bad)
+echo("option some: " + string(opt.some))

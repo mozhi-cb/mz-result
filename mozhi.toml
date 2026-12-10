@@ -1,0 +1,10 @@
+[package]
+name = "mz_result"
+version = "1.0.0"
+description = "Ok/error result values for recoverable failures in Mozhi"
+authors = ["mozhi-cb"]
+license = "MIT"
+main = "src/main.mz"
+type = "library"
+
+[dependencies]

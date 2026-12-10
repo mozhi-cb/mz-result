@@ -1,0 +1,84 @@
+import mz_result
+
+# ---------- constructors and predicates ----------
+let r = mz_result.ok(5)
+assert_eq(r.ok, true, "ok wraps a value")
+assert_eq(r.value, 5, "ok keeps the value")
+assert_eq(mz_result.is_ok(r), true, "is_ok accepts ok")
+assert_eq(mz_result.is_err(r), false, "is_err rejects ok")
+let e = mz_result.err("boom")
+assert_eq(e.ok, false, "err carries ok=false")
+assert_eq(e.error, "boom", "err keeps the message")
+assert_eq(mz_result.is_err(e), true, "is_err accepts err")
+assert_eq(mz_result.is_ok(e), false, "is_ok rejects err")
+let bad_err = mz_result.err(42)
+assert_eq(bad_err.ok, false, "err rejects non-string messages")
+assert(bad_err.error.contains("err"), "err error names the function")
+let bad_pred = mz_result.is_ok("plain")
+assert_eq(bad_pred.ok, false, "is_ok rejects non-result input")
+assert(bad_pred.error.contains("is_ok"), "is_ok error names the function")
+let bad_pred2 = mz_result.is_err(7)
+assert_eq(bad_pred2.ok, false, "is_err rejects non-result input")
+let bad_pred3 = mz_result.is_ok({x: 1})
+assert_eq(bad_pred3.ok, false, "is_ok rejects maps without an ok field")
+
+# ---------- unwrap_or ----------
+assert_eq(mz_result.unwrap_or(r, 0), 5, "unwrap_or returns the wrapped value")
+assert_eq(mz_result.unwrap_or(e, 9), 9, "unwrap_or returns the default for err")
+let bad_uw = mz_result.unwrap_or([], 1)
+assert_eq(bad_uw.ok, false, "unwrap_or rejects non-result input")
+assert(bad_uw.error.contains("unwrap_or"), "unwrap_or error names the function")
+
+# ---------- map_res ----------
+let m = mz_result.map_res(r, fn(x) { return x * 2 })
+assert_eq(m.ok, true, "map_res over ok stays ok")
+assert_eq(m.value, 10, "map_res transforms the value")
+let m2 = mz_result.map_res(e, fn(x) { return x * 2 })
+assert_eq(m2.ok, false, "map_res over err stays err")
+assert_eq(m2.error, "boom", "map_res preserves the error message")
+let bad_map = mz_result.map_res(r, "nofn")
+assert_eq(bad_map.ok, false, "map_res rejects non-function transform")
+assert(bad_map.error.contains("map_res"), "map_res error names the function")
+let bad_map2 = mz_result.map_res("x", fn(x) { return x })
+assert_eq(bad_map2.ok, false, "map_res rejects non-result input")
+
+# ---------- and_then_res ----------
+let a = mz_result.and_then_res(r, fn(x) { return mz_result.ok(x + 1) })
+assert_eq(a.ok, true, "and_then_res chains an ok")
+assert_eq(a.value, 6, "and_then_res applies the chain function")
+let a2 = mz_result.and_then_res(e, fn(x) { return mz_result.ok(x + 1) })
+assert_eq(mz_result.is_err(a2), true, "and_then_res over err stays err")
+assert_eq(a2.error, "boom", "and_then_res keeps the original error")
+let bad_chain = mz_result.and_then_res(r, fn(x) { return 42 })
+assert_eq(bad_chain.ok, false, "and_then_res rejects closures returning non-results")
+assert(bad_chain.error.contains("and_then_res"), "and_then_res error names the function")
+let bad_chain2 = mz_result.and_then_res("x", fn(x) { return mz_result.ok(x) })
+assert_eq(bad_chain2.ok, false, "and_then_res rejects non-result input")
+
+# ---------- or_else_res ----------
+let fb = mz_result.or_else_res(e, fn() { return mz_result.ok(7) })
+assert_eq(fb.ok, true, "or_else_res falls back for err")
+assert_eq(fb.value, 7, "or_else_res fallback value")
+let fb2 = mz_result.or_else_res(r, fn() { return mz_result.ok(7) })
+assert_eq(fb2.value, 5, "or_else_res keeps the original ok")
+let bad_fb = mz_result.or_else_res(e, fn() { return "no" })
+assert_eq(bad_fb.ok, false, "or_else_res rejects fallbacks returning non-results")
+assert(bad_fb.error.contains("or_else_res"), "or_else_res error names the function")
+let bad_fb2 = mz_result.or_else_res(e, 3)
+assert_eq(bad_fb2.ok, false, "or_else_res rejects non-function fallback")
+
+# ---------- expect_res (ok path only; err path aborts via fail) ----------
+assert_eq(mz_result.expect_res(r), 5, "expect_res unwraps an ok result")
+
+# ---------- to_optional ----------
+let to = mz_result.to_optional(r)
+assert_eq(to.some, true, "to_optional maps ok to some")
+assert_eq(to.value, 5, "to_optional keeps the value")
+let to2 = mz_result.to_optional(e)
+assert_eq(to2.some, false, "to_optional maps err to none")
+assert_null(to2.value, "to_optional maps err to a null value")
+let bad_to = mz_result.to_optional("x")
+assert_eq(bad_to.ok, false, "to_optional rejects non-result input")
+assert(bad_to.error.contains("to_optional"), "to_optional error names the function")
+
+echo("mz_result: all tests passed")

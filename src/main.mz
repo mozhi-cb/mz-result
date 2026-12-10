@@ -1,0 +1,141 @@
+# mz_result - ok/error result values.
+#
+# A result is a map of the shape {ok: true, value: v} or
+# {ok: false, error: msg} - the same shape the Mozhi error-handling
+# convention uses. Build them with ok()/err() and work with them using the
+# helpers below. Every function that takes a result validates the shape
+# first and returns {ok: false, error: "..."} for invalid input.
+# expect_res() is the one deliberate exception: it aborts via fail() when
+# handed an error result.
+
+pub fn ok(v) {
+    return { ok: true, value: v }
+}
+
+pub fn err(msg) {
+    if typeof(msg) != "string" {
+        return { ok: false, error: "err: expected a string error message, got " + typeof(msg) }
+    }
+    return { ok: false, error: msg }
+}
+
+pub fn is_ok(r) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "is_ok: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "is_ok: expected a result map with a boolean ok field" }
+    }
+    return r["ok"]
+}
+
+pub fn is_err(r) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "is_err: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "is_err: expected a result map with a boolean ok field" }
+    }
+    return not r["ok"]
+}
+
+pub fn map_res(r, f) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "map_res: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "map_res: expected a result map with a boolean ok field" }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "map_res: expected a function for f, got " + typeof(f) }
+    }
+    if r["ok"] {
+        return ok(f(r["value"]))
+    }
+    return r
+}
+
+pub fn expect_res(r) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "expect_res: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "expect_res: expected a result map with a boolean ok field" }
+    }
+    if r["ok"] {
+        return r["value"]
+    }
+    fail("expect_res: expected an ok result, got error: " + string(r["error"]))
+}
+
+pub fn unwrap_or(r, default) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "unwrap_or: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "unwrap_or: expected a result map with a boolean ok field" }
+    }
+    if r["ok"] {
+        return r["value"]
+    }
+    return default
+}
+
+pub fn or_else_res(r, fallback_fn) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "or_else_res: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "or_else_res: expected a result map with a boolean ok field" }
+    }
+    if typeof(fallback_fn) != "function" {
+        return { ok: false, error: "or_else_res: expected a function for fallback_fn, got " + typeof(fallback_fn) }
+    }
+    if r["ok"] {
+        return r
+    }
+    let fb = fallback_fn()
+    if typeof(fb) != "map" {
+        return { ok: false, error: "or_else_res: fallback function must return a result, got " + typeof(fb) }
+    }
+    if typeof(fb["ok"]) != "boolean" {
+        return { ok: false, error: "or_else_res: fallback function must return a result with a boolean ok field" }
+    }
+    return fb
+}
+
+pub fn to_optional(r) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "to_optional: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "to_optional: expected a result map with a boolean ok field" }
+    }
+    if r["ok"] {
+        return { some: true, value: r["value"] }
+    }
+    return { some: false, value: null }
+}
+
+pub fn and_then_res(r, f) {
+    if typeof(r) != "map" {
+        return { ok: false, error: "and_then_res: expected a result map, got " + typeof(r) }
+    }
+    if typeof(r["ok"]) != "boolean" {
+        return { ok: false, error: "and_then_res: expected a result map with a boolean ok field" }
+    }
+    if typeof(f) != "function" {
+        return { ok: false, error: "and_then_res: expected a function for f, got " + typeof(f) }
+    }
+    if not r["ok"] {
+        return r
+    }
+    let nr = f(r["value"])
+    if typeof(nr) != "map" {
+        return { ok: false, error: "and_then_res: function must return a result, got " + typeof(nr) }
+    }
+    if typeof(nr["ok"]) != "boolean" {
+        return { ok: false, error: "and_then_res: function must return a result with a boolean ok field" }
+    }
+    return nr
+}
